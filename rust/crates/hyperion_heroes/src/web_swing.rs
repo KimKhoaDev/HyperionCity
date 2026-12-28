@@ -78,7 +78,9 @@ pub fn step_pendulum(
     // Optional directional pumping along the horizontal plane.
     let input_n = move_input_dir.normalize();
     if input_n.length_sq() > 1e-6 {
-        state.velocity = state.velocity.add(input_n.scale(params.swing_pump_force * dt));
+        state.velocity = state
+            .velocity
+            .add(input_n.scale(params.swing_pump_force * dt));
     }
 
     // Light air drag.

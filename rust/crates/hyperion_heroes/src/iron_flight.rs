@@ -109,16 +109,17 @@ pub fn step_flight(
     let mut az = (-fwd / dir_norm) * thrust_accel;
 
     // Vertical control: PID altitude hold during Hover, direct climb/descend otherwise.
-    let mut ay = if matches!(mode, FlightMode::Hover) || (vert.abs() < 0.05 && mode != FlightMode::Ground) {
-        let alt_err = state.target_altitude - state.position.y;
-        params.hover_kp * alt_err - params.hover_kd * state.velocity.y
-    } else if mode == FlightMode::Ground {
-        0.0
-    } else {
-        // Update desired hover altitude as the pilot climbs/dives.
-        state.target_altitude = (state.position.y + vert * 4.0).max(0.0);
-        vert * thrust_accel * 0.75
-    };
+    let mut ay =
+        if matches!(mode, FlightMode::Hover) || (vert.abs() < 0.05 && mode != FlightMode::Ground) {
+            let alt_err = state.target_altitude - state.position.y;
+            params.hover_kp * alt_err - params.hover_kd * state.velocity.y
+        } else if mode == FlightMode::Ground {
+            0.0
+        } else {
+            // Update desired hover altitude as the pilot climbs/dives.
+            state.target_altitude = (state.position.y + vert * 4.0).max(0.0);
+            vert * thrust_accel * 0.75
+        };
 
     // Aerodynamic drag: linear + quadratic.
     let speed = state.velocity.length();

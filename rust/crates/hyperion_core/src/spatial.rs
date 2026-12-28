@@ -2,6 +2,8 @@
 
 use std::collections::HashMap;
 
+type CellEntry<T> = (f32, f32, T);
+
 /// Uniform 2D spatial hash grid keyed on `(x, z)` world coordinates.
 ///
 /// Cell bucket `Vec`s are retained and cleared on [`clear`](Self::clear) so
@@ -10,7 +12,7 @@ use std::collections::HashMap;
 pub struct SpatialHashGrid<T> {
     cell_size: f32,
     inv_cell_size: f32,
-    cells: HashMap<(i32, i32), Vec<(f32, f32, T)>>,
+    cells: HashMap<(i32, i32), Vec<CellEntry<T>>>,
     count: usize,
 }
 

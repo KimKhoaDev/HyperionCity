@@ -172,8 +172,10 @@ mod tests {
         let dry_params = SurfaceType::DryAsphalt.default_pacejka_params();
         let wet_params = SurfaceType::WetAsphalt.default_pacejka_params();
 
-        let dry = compute_combined_tire_force(load, 0.12, 0.0, SurfaceType::DryAsphalt, &dry_params);
-        let wet = compute_combined_tire_force(load, 0.12, 0.0, SurfaceType::WetAsphalt, &wet_params);
+        let dry =
+            compute_combined_tire_force(load, 0.12, 0.0, SurfaceType::DryAsphalt, &dry_params);
+        let wet =
+            compute_combined_tire_force(load, 0.12, 0.0, SurfaceType::WetAsphalt, &wet_params);
         assert!(wet.longitudinal < dry.longitudinal);
 
         let combined =

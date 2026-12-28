@@ -36,7 +36,7 @@ pub fn lod_tier_for_distance(dist_m: f32) -> AiLodTier {
 /// Determines whether `agent_id` should tick on `frame_index` using a staggered phase offset.
 pub fn should_tick_agent(agent_id: u32, frame_index: u64, tier: AiLodTier) -> bool {
     let stride = tier.stride();
-    (frame_index.wrapping_add(agent_id as u64)) % stride == 0
+    (frame_index.wrapping_add(agent_id as u64)).is_multiple_of(stride)
 }
 
 #[cfg(test)]

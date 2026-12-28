@@ -55,7 +55,9 @@ pub fn compute_rvo_velocity(
 
     // Candidate velocity evaluation: preferred + angular fan at full and half speed.
     let base_angle = base_vz.atan2(base_vx);
-    let base_speed = (base_vx * base_vx + base_vz * base_vz).sqrt().max(max_speed * 0.5);
+    let base_speed = (base_vx * base_vx + base_vz * base_vz)
+        .sqrt()
+        .max(max_speed * 0.5);
 
     let mut best_vx = base_vx;
     let mut best_vz = base_vz;

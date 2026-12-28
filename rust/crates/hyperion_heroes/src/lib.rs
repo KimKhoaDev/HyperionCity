@@ -8,7 +8,9 @@ pub mod iron_flight;
 pub mod web_swing;
 
 pub use iron_flight::{step_flight, FlightMode, IronFlightParams, IronFlightState};
-pub use web_swing::{release_web_with_boost, step_pendulum, WebAnchor, WebSwingParams, WebSwingState};
+pub use web_swing::{
+    release_web_with_boost, step_pendulum, WebAnchor, WebSwingParams, WebSwingState,
+};
 
 /// Minimal pure-Rust 3D vector for zero-dependency traversal physics.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -33,12 +35,14 @@ impl Vec3 {
 
     /// Vector addition.
     #[inline]
+    #[allow(clippy::should_implement_trait)]
     pub fn add(self, other: Self) -> Self {
         Self::new(self.x + other.x, self.y + other.y, self.z + other.z)
     }
 
     /// Vector subtraction.
     #[inline]
+    #[allow(clippy::should_implement_trait)]
     pub fn sub(self, other: Self) -> Self {
         Self::new(self.x - other.x, self.y - other.y, self.z - other.z)
     }

@@ -162,7 +162,8 @@ impl DrivetrainState {
 
         // Smooth RPM tracking to avoid instantaneous numerical spikes.
         let alpha = (dt * 18.0).clamp(0.0, 1.0);
-        self.rpm = (self.rpm + (target_rpm - self.rpm) * alpha).clamp(params.idle_rpm, params.redline_rpm);
+        self.rpm =
+            (self.rpm + (target_rpm - self.rpm) * alpha).clamp(params.idle_rpm, params.redline_rpm);
 
         // Automatic shifting only in forward gears when no shift is in progress.
         if self.shift_timer <= 0.0 && self.gear >= 1 {

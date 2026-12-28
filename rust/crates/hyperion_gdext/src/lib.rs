@@ -34,7 +34,8 @@ impl HyperionEngineRuntime {
     /// Sets the active quality preset (`0=Potato60`, `1=Balanced`, `2=Ultra`).
     #[func]
     pub fn set_preset(&mut self, preset_index: i32) {
-        self.budget.set_preset(QualityPreset::from_index(preset_index));
+        self.budget
+            .set_preset(QualityPreset::from_index(preset_index));
     }
 
     /// Returns the human-readable name of the active quality preset.

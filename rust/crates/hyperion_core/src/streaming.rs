@@ -137,7 +137,8 @@ impl ChunkScheduler {
 
         let mut delta = ChunkDelta::default();
 
-        let active_unload_r = self.config.active_radius as f32 + 0.5 + self.config.hysteresis_margin;
+        let active_unload_r =
+            self.config.active_radius as f32 + 0.5 + self.config.hysteresis_margin;
         let lod_unload_r = self.config.lod_radius as f32 + 0.5 + self.config.hysteresis_margin;
 
         // 1. Gather candidates for load/upgrade within lod_radius around center.
@@ -168,8 +169,7 @@ impl ChunkScheduler {
         // Prioritize closest chunks first; break ties deterministically by coord.
         load_candidates.sort_by_key(|(dist, coord, _)| (*dist, *coord));
 
-        let mut loads_done = 0usize;
-        for (_, coord, desired) in load_candidates {
+        for (loads_done, (_, coord, desired)) in load_candidates.into_iter().enumerate() {
             if loads_done >= self.config.max_loads_per_tick {
                 break;
             }
@@ -181,7 +181,6 @@ impl ChunkScheduler {
                 (ChunkState::LowLod, ChunkState::Active) => delta.upgraded.push(coord),
                 _ => {}
             }
-            loads_done += 1;
         }
 
         // 2. Gather candidates for downgrade/unload using hysteresis against focus (fx, fz).
@@ -210,8 +209,7 @@ impl ChunkScheduler {
         // Unload furthest chunks first; break ties deterministically.
         unload_candidates.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
 
-        let mut unloads_done = 0usize;
-        for (_, coord, target) in unload_candidates {
+        for (unloads_done, (_, coord, target)) in unload_candidates.into_iter().enumerate() {
             if unloads_done >= self.config.max_unloads_per_tick {
                 break;
             }
@@ -226,7 +224,6 @@ impl ChunkScheduler {
                 }
                 ChunkState::Active => {}
             }
-            unloads_done += 1;
         }
 
         delta
@@ -250,7 +247,10 @@ impl ChunkScheduler {
 
     /// Returns the residency state of `coord`.
     pub fn state_of(&self, coord: ChunkCoord) -> ChunkState {
-        self.states.get(&coord).copied().unwrap_or(ChunkState::Unloaded)
+        self.states
+            .get(&coord)
+            .copied()
+            .unwrap_or(ChunkState::Unloaded)
     }
 }
 
