@@ -11,11 +11,8 @@ test = false
 doctest = false
 
 [dependencies]
-godot = { version = "0.5.6", features = ["api-4-7"] }
+godot = { version = "=0.5.5", features = ["api-4-7"] }
 hyperion_core = { path = "../hyperion_core" }
-hyperion_vehicle = { path = "../hyperion_vehicle" }
-hyperion_ai = { path = "../hyperion_ai" }
-hyperion_heroes = { path = "../hyperion_heroes" }
 
 [lints]
 workspace = true

@@ -71,7 +71,7 @@ impl HyperionEngineRuntime {
     /// Returns the static engine identity banner string.
     #[func]
     pub fn get_engine_banner(&self) -> GString {
-        GString::from("Hyperion Rust Core v0.1.0 (gdext 0.5.6 / api-4-7)")
+        GString::from("Hyperion Rust Core v0.1.0 (gdext 0.5.5 / api-4-7)")
     }
 }
 

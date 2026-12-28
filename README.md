@@ -1,6 +1,6 @@
 # Hyperion City
 
-An open-world, performance-first urban sandbox built with **Godot 4.8** and a **Rust GDExtension** simulation core (`gdext` 0.5.6), engineered to run smoothly at **60 FPS** even on 3 GB RAM mobile devices, integrated-GPU Windows laptops, and Intel x86_64 macOS / Hackintosh systems.
+An open-world, performance-first urban sandbox built with **Godot 4.8** and a **Rust GDExtension** simulation core (`gdext` 0.5.5), engineered to run smoothly at **60 FPS** even on 3 GB RAM mobile devices, integrated-GPU Windows laptops, and Intel x86_64 macOS / Hackintosh systems.
 
 ---
 
@@ -22,7 +22,7 @@ Hyperion City splits responsibilities cleanly: **Godot 4.8** handles rendering, 
 ## Tech Stack
 
 - **Engine:** Godot Engine `4.8-stable` (`GL Compatibility` default renderer)
-- **Native Core:** Rust (stable) compiled via `gdext` `0.5.6` (`cdylib` library `hyperion_gdext`, entry symbol `gdext_rust_init`, `compatibility_minimum = "4.7"`)
+- **Native Core:** Rust (stable) compiled via `gdext` `0.5.5` (`cdylib` library `hyperion_gdext`, entry symbol `gdext_rust_init`, `compatibility_minimum = "4.7"`)
 - **Physics:** Jolt Physics (`physics/3d/physics_engine="Jolt Physics"`)
 - **CI / CD:** GitHub Actions (Linux, Windows, macOS Intel x86_64, Android ARM64 & ARMv7)
 - **Audio:** Low-latency driver target (`25 ms` output latency)
