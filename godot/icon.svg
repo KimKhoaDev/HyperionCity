@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b132b"/>
+      <stop offset="100%" stop-color="#14213d"/>
+    </linearGradient>
+    <linearGradient id="cyanGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38f9d7"/>
+      <stop offset="100%" stop-color="#00b4d8"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffd166"/>
+      <stop offset="100%" stop-color="#f4a261"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Hex Emblem -->
+  <polygon points="64,6 114,35 114,93 64,122 14,93 14,35" fill="url(#bg)" stroke="url(#cyanGrad)" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="64,15 106,39 106,89 64,113 22,89 22,39" fill="none" stroke="url(#goldGrad)" stroke-width="1.5" stroke-opacity="0.65" stroke-linejoin="round"/>
+
+  <!-- Geometric Hyperion Skyline -->
+  <g stroke-linejoin="round">
+    <!-- Far left tower -->
+    <polygon points="34,90 34,62 44,56 44,90" fill="#1d3557" stroke="#00b4d8" stroke-width="1.5"/>
+    <!-- Left mid tower -->
+    <polygon points="46,90 46,48 56,42 56,90" fill="#21466b" stroke="#38f9d7" stroke-width="1.5"/>
+    <!-- Central diamond spire -->
+    <polygon points="64,26 75,44 75,90 53,90 53,44" fill="#0f2942" stroke="url(#goldGrad)" stroke-width="2.2"/>
+    <polygon points="64,34 70,45 64,56 58,45" fill="url(#goldGrad)"/>
+    <line x1="64" y1="56" x2="64" y2="90" stroke="#38f9d7" stroke-width="2"/>
+    <!-- Right mid tower -->
+    <polygon points="72,90 72,46 82,52 82,90" fill="#21466b" stroke="#38f9d7" stroke-width="1.5"/>
+    <!-- Far right tower -->
+    <polygon points="84,90 84,60 94,66 94,90" fill="#1d3557" stroke="#00b4d8" stroke-width="1.5"/>
+  </g>
+
+  <!-- Horizon base line -->
+  <line x1="28" y1="90" x2="100" y2="90" stroke="url(#cyanGrad)" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="64,98 76,90 52,90" fill="url(#goldGrad)" fill-opacity="0.9"/>
+</svg>

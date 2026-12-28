@@ -1,0 +1,16 @@
+[configuration]
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = "4.7"
+reloadable = true
+
+[libraries]
+macos.debug.x86_64 = "res://bin/macos/libhyperion_gdext.dylib"
+macos.release.x86_64 = "res://bin/macos/libhyperion_gdext.dylib"
+windows.debug.x86_64 = "res://bin/windows/hyperion_gdext.dll"
+windows.release.x86_64 = "res://bin/windows/hyperion_gdext.dll"
+linux.debug.x86_64 = "res://bin/linux/libhyperion_gdext.so"
+linux.release.x86_64 = "res://bin/linux/libhyperion_gdext.so"
+android.debug.arm64 = "res://bin/android/arm64-v8a/libhyperion_gdext.so"
+android.release.arm64 = "res://bin/android/arm64-v8a/libhyperion_gdext.so"
+android.debug.arm32 = "res://bin/android/armeabi-v7a/libhyperion_gdext.so"
+android.release.arm32 = "res://bin/android/armeabi-v7a/libhyperion_gdext.so"

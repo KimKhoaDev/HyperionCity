@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/hyperion_core",
+    "crates/hyperion_vehicle",
+    "crates/hyperion_ai",
+    "crates/hyperion_heroes",
+    "crates/hyperion_gdext",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["KimKhoaDev"]
+
+[workspace.lints.clippy]
+all = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = 3
+strip = "symbols"

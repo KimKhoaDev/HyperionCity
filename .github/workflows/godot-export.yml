@@ -1,0 +1,242 @@
+name: Godot 4.8 Export Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.8-stable"
+  GODOT_TEMPLATE_DIR_NAME: "4.8.stable"
+
+jobs:
+  build-rust:
+    name: Build Rust GDExtensions
+    uses: ./.github/workflows/rust-gdext.yml
+
+  export-desktop-and-android:
+    name: Export Windows, Android & macOS (unsigned)
+    needs: build-rust
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Linux GDExtension
+        uses: actions/download-artifact@v4
+        with:
+          name: gdext-linux-x86_64
+          path: godot/bin/linux
+
+      - name: Download Windows GDExtension
+        uses: actions/download-artifact@v4
+        with:
+          name: gdext-windows-x86_64
+          path: godot/bin/windows
+
+      - name: Download macOS Intel GDExtension
+        uses: actions/download-artifact@v4
+        with:
+          name: gdext-macos-x86_64
+          path: godot/bin/macos
+
+      - name: Download Android GDExtensions
+        uses: actions/download-artifact@v4
+        with:
+          name: gdext-android
+          path: godot/bin/android
+
+      - name: Normalize and verify GDExtension binary layout
+        run: |
+          set -euo pipefail
+          if [ -d godot/bin/android/android-libs ]; then
+            mv godot/bin/android/android-libs/* godot/bin/android/
+            rmdir godot/bin/android/android-libs
+          fi
+          find godot/bin -type f | sort
+          test -f godot/bin/linux/libhyperion_gdext.so
+          test -f godot/bin/windows/hyperion_gdext.dll
+          test -f godot/bin/macos/libhyperion_gdext.dylib
+          test -f godot/bin/android/arm64-v8a/libhyperion_gdext.so
+          test -f godot/bin/android/armeabi-v7a/libhyperion_gdext.so
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Godot 4.8 editor and export templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot-downloads
+          key: godot-${{ env.GODOT_VERSION }}
+
+      - name: Download and install Godot 4.8 editor & templates
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/godot-downloads
+          EDITOR_ZIP="/tmp/godot-downloads/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          TEMPLATES_TPZ="/tmp/godot-downloads/Godot_v${GODOT_VERSION}_export_templates.tpz"
+
+          if [ ! -f "$EDITOR_ZIP" ]; then
+            curl -fSL -o "$EDITOR_ZIP" \
+              "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          fi
+          if [ ! -f "$TEMPLATES_TPZ" ]; then
+            curl -fSL -o "$TEMPLATES_TPZ" \
+              "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          fi
+
+          unzip -o -q "$EDITOR_ZIP" -d /tmp/godot-bin
+          mv "/tmp/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64" ./godot-editor
+          chmod +x ./godot-editor
+
+          TEMPLATE_DEST="$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR_NAME}"
+          mkdir -p "$TEMPLATE_DEST"
+          unzip -o -q "$TEMPLATES_TPZ" -d /tmp/godot-templates
+          mv /tmp/godot-templates/templates/* "$TEMPLATE_DEST/"
+          ls -la "$TEMPLATE_DEST" | head -n 20
+
+      - name: Configure ephemeral Android debug keystore & Godot editor settings
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android" "$HOME/.config/godot"
+          rm -f "$HOME/.android/debug.keystore"
+          keytool -genkeypair \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+          ANDROID_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          cat > "$HOME/.config/godot/editor_settings-4.8.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/android_sdk_path = "${ANDROID_SDK}"
+          export/android/debug_keystore = "${HOME}/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Import project & run headless smoke test
+        run: |
+          set -euo pipefail
+          ./godot-editor --headless --path godot --import
+          ./godot-editor --headless --path godot --quit-after 5 2>&1 | tee /tmp/godot-smoke.log
+          grep -q "\[Hyperion\] Booted" /tmp/godot-smoke.log
+
+      - name: Export Windows x86_64
+        run: |
+          set -euo pipefail
+          mkdir -p build/windows
+          ./godot-editor --headless --path godot --export-release "Windows x86_64" ../build/windows/HyperionCity.exe
+          ls -laR build/windows
+          test -f build/windows/HyperionCity.exe
+          test -f build/windows/HyperionCity.pck
+          if ! find build/windows -name "hyperion_gdext.dll" | grep -q .; then
+            echo "WARNING: hyperion_gdext.dll was not placed by Godot automatically; copying alongside .exe"
+            cp godot/bin/windows/hyperion_gdext.dll build/windows/
+          fi
+          (cd build/windows && zip -r ../HyperionCity-windows-x86_64.zip .)
+
+      - name: Export Android debug APK
+        run: |
+          set -euo pipefail
+          mkdir -p build/android
+          ./godot-editor --headless --path godot --export-debug "Android ARM64+ARMv7" ../build/android/HyperionCity-debug.apk
+          test -f build/android/HyperionCity-debug.apk
+          unzip -l build/android/HyperionCity-debug.apk | tee /tmp/apk-contents.txt | grep "hyperion_gdext"
+          grep -q "lib/arm64-v8a/libhyperion_gdext.so" /tmp/apk-contents.txt
+          grep -q "lib/armeabi-v7a/libhyperion_gdext.so" /tmp/apk-contents.txt
+
+      - name: Export macOS Intel x86_64 (unsigned)
+        run: |
+          set -euo pipefail
+          mkdir -p build/macos
+          ./godot-editor --headless --path godot --export-release "macOS Intel x86_64" ../build/macos/HyperionCity-unsigned.zip
+          test -f build/macos/HyperionCity-unsigned.zip
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: HyperionCity-windows-x86_64
+          path: build/HyperionCity-windows-x86_64.zip
+          if-no-files-found: error
+
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HyperionCity-android-debug-apk
+          path: build/android/HyperionCity-debug.apk
+          if-no-files-found: error
+
+      - name: Upload unsigned macOS archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-unsigned
+          path: build/macos/HyperionCity-unsigned.zip
+          if-no-files-found: error
+
+  sign-macos-intel:
+    name: Ad-hoc Sign & Package macOS Intel x86_64
+    needs: [build-rust, export-desktop-and-android]
+    runs-on: macos-15
+    steps:
+      - name: Download unsigned macOS archive
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-unsigned
+          path: work/unsigned
+
+      - name: Download macOS Intel GDExtension
+        uses: actions/download-artifact@v4
+        with:
+          name: gdext-macos-x86_64
+          path: work/dylib
+
+      - name: Bundle dylib (if missing), verify x86_64, ad-hoc sign & zip
+        run: |
+          set -euo pipefail
+          mkdir -p work/extracted
+          unzip -o -q work/unsigned/HyperionCity-unsigned.zip -d work/extracted
+          APP_PATH="$(find work/extracted -maxdepth 3 -name "HyperionCity.app" -type d | head -n 1)"
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: HyperionCity.app not found inside HyperionCity-unsigned.zip"
+            find work/extracted -maxdepth 4
+            exit 1
+          fi
+          echo "Found app bundle at: $APP_PATH"
+
+          if ! find "$APP_PATH" -name "*hyperion_gdext*" | grep -q .; then
+            echo "Bundling libhyperion_gdext.dylib into Contents/Frameworks/"
+            mkdir -p "$APP_PATH/Contents/Frameworks"
+            cp -p work/dylib/libhyperion_gdext.dylib "$APP_PATH/Contents/Frameworks/libhyperion_gdext.dylib"
+          fi
+
+          DYLIB_PATH="$(find "$APP_PATH" -name "*hyperion_gdext*.dylib" | head -n 1)"
+          file "$DYLIB_PATH"
+          lipo -archs "$DYLIB_PATH" | grep -q "x86_64"
+
+          codesign --force --deep -s - "$APP_PATH"
+          codesign --verify --deep --strict "$APP_PATH"
+
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" HyperionCity-macos-x86_64.zip
+          ls -lh HyperionCity-macos-x86_64.zip
+
+      - name: Upload signed macOS Intel package
+        uses: actions/upload-artifact@v4
+        with:
+          name: HyperionCity-macos-x86_64
+          path: HyperionCity-macos-x86_64.zip
+          if-no-files-found: error

@@ -1,0 +1,170 @@
+name: Rust GDExtension Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+defaults:
+  run:
+    working-directory: rust
+
+jobs:
+  lint-and-test:
+    name: Format, Clippy & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run unit tests
+        run: cargo test --workspace
+
+  build-linux:
+    name: Build Linux x86_64
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Build release library
+        run: cargo build --release -p hyperion_gdext --target x86_64-unknown-linux-gnu
+
+      - name: Upload Linux GDExtension
+        uses: actions/upload-artifact@v4
+        with:
+          name: gdext-linux-x86_64
+          path: rust/target/x86_64-unknown-linux-gnu/release/libhyperion_gdext.so
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows x86_64
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Build release library
+        run: cargo build --release -p hyperion_gdext --target x86_64-pc-windows-msvc
+
+      - name: Upload Windows GDExtension
+        uses: actions/upload-artifact@v4
+        with:
+          name: gdext-windows-x86_64
+          path: rust/target/x86_64-pc-windows-msvc/release/hyperion_gdext.dll
+          if-no-files-found: error
+
+  build-macos-intel:
+    name: Build macOS Intel x86_64
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Build release library
+        run: cargo build --release -p hyperion_gdext --target x86_64-apple-darwin
+
+      - name: Verify architecture and ad-hoc sign
+        run: |
+          DYLIB="target/x86_64-apple-darwin/release/libhyperion_gdext.dylib"
+          file "$DYLIB"
+          lipo -archs "$DYLIB"
+          codesign --force -s - "$DYLIB"
+          codesign --verify --strict "$DYLIB"
+
+      - name: Upload macOS Intel GDExtension
+        uses: actions/upload-artifact@v4
+        with:
+          name: gdext-macos-x86_64
+          path: rust/target/x86_64-apple-darwin/release/libhyperion_gdext.dylib
+          if-no-files-found: error
+
+  build-android:
+    name: Build Android ARM64 & ARMv7
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, armv7-linux-androideabi
+
+      - name: Install cargo-ndk
+        uses: taiki-e/install-action@cargo-ndk
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Resolve Android NDK and build ABIs
+        run: |
+          if [ -z "${ANDROID_NDK_HOME:-}" ]; then
+            if [ -n "${ANDROID_NDK_LATEST_HOME:-}" ]; then
+              export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+            else
+              echo "ERROR: Neither ANDROID_NDK_HOME nor ANDROID_NDK_LATEST_HOME is set."
+              exit 1
+            fi
+          fi
+          echo "Using ANDROID_NDK_HOME=$ANDROID_NDK_HOME"
+          cargo ndk -t arm64-v8a -t armeabi-v7a -o ./android-libs build --release -p hyperion_gdext
+          find ./android-libs -type f -ls
+
+      - name: Upload Android GDExtensions
+        uses: actions/upload-artifact@v4
+        with:
+          name: gdext-android
+          path: rust/android-libs/
+          if-no-files-found: error
