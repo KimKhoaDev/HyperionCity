@@ -135,6 +135,8 @@ jobs:
           ./godot-editor --headless --path godot --import
           ./godot-editor --headless --path godot --quit-after 5 2>&1 | tee /tmp/godot-smoke.log
           grep -q "\[Hyperion\] Booted" /tmp/godot-smoke.log
+          grep -q "rust_runtime=true" /tmp/godot-smoke.log
+          grep -q "rust_streamer=true" /tmp/godot-smoke.log
 
       - name: Export Windows x86_64
         run: |

@@ -85,7 +85,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _init_native_extension() -> void:
 	if ClassDB.class_exists("HyperionEngineRuntime"):
-		var inst := ClassDB.instantiate("HyperionEngineRuntime")
+		var inst: Variant = ClassDB.instantiate("HyperionEngineRuntime")
 		if inst is Node:
 			_runtime = inst as Node
 			_runtime.name = "HyperionEngineRuntime"
@@ -95,7 +95,7 @@ func _init_native_extension() -> void:
 		push_warning("[Hyperion] Native class HyperionEngineRuntime not loaded; running in GDScript fallback mode.")
 
 	if ClassDB.class_exists("WorldChunkStreamer"):
-		var streamer_inst := ClassDB.instantiate("WorldChunkStreamer")
+		var streamer_inst: Variant = ClassDB.instantiate("WorldChunkStreamer")
 		if streamer_inst is Node3D:
 			_streamer = streamer_inst as Node3D
 			_streamer.name = "WorldChunkStreamer"

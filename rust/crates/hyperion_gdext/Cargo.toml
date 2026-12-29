@@ -11,7 +11,7 @@ test = false
 doctest = false
 
 [dependencies]
-godot = { version = "=0.5.5", features = ["api-4-7"] }
+godot = { version = "=0.5.5", features = ["api-4-7", "lazy-function-tables"] }
 hyperion_core = { path = "../hyperion_core" }
 
 [lints]
