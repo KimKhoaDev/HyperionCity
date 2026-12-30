@@ -200,7 +200,7 @@ jobs:
   sign-macos-intel:
     name: Ad-hoc Sign & Package macOS Intel x86_64
     needs: [build-rust, export-desktop-and-android]
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - name: Download unsigned macOS archive
         uses: actions/download-artifact@v4
