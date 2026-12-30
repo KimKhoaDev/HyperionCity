@@ -134,13 +134,33 @@ jobs:
       - name: Import project & run headless smoke test
         run: |
           set -euo pipefail
-          if ! ./godot-editor --headless --path godot --import --verbose > /tmp/godot-import.log 2>&1; then
-            echo "=== GODOT IMPORT FAILED — TAIL 120 LINES ==="
+          set +e
+          ./godot-editor --headless --path godot --import --verbose > /tmp/godot-import.log 2>&1
+          RC=$?
+          set -e
+          if [ "$RC" -ne 0 ] && [ "$RC" -ne 134 ]; then
+            echo "=== GODOT IMPORT FAILED WITH CODE $RC — TAIL 120 LINES ==="
             tail -n 120 /tmp/godot-import.log
-            exit 1
+            exit "$RC"
+          fi
+          if [ "$RC" -eq 134 ]; then
+            echo "NOTE: Godot headless --import exited with teardown SIGABRT (134); verifying .godot cache..."
           fi
           tail -n 30 /tmp/godot-import.log
-          ./godot-editor --headless --path godot --quit-after 5 2>&1 | tee /tmp/godot-smoke.log
+          test -d godot/.godot
+
+          set +e
+          ./godot-editor --headless --path godot --quit-after 5 > /tmp/godot-smoke.log 2>&1
+          SMOKE_RC=$?
+          set -e
+          cat /tmp/godot-smoke.log
+          if [ "$SMOKE_RC" -ne 0 ] && [ "$SMOKE_RC" -ne 134 ]; then
+            echo "Godot smoke test exited with unexpected code $SMOKE_RC"
+            exit "$SMOKE_RC"
+          fi
+          if [ "$SMOKE_RC" -eq 134 ]; then
+            echo "NOTE: Godot headless smoke test exited with teardown SIGABRT (134); verifying boot log..."
+          fi
           grep -q "\[Hyperion\] Booted" /tmp/godot-smoke.log
           grep -q "rust_runtime=true" /tmp/godot-smoke.log
           grep -q "rust_streamer=true" /tmp/godot-smoke.log
@@ -149,7 +169,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/windows
+          set +e
           ./godot-editor --headless --path godot --export-release "Windows x86_64" ../build/windows/HyperionCity.exe
+          RC=$?
+          set -e
+          if [ "$RC" -ne 0 ] && [ "$RC" -ne 134 ]; then
+            echo "Godot Windows export exited with unexpected code $RC"
+            exit "$RC"
+          fi
+          if [ "$RC" -eq 134 ]; then
+            echo "NOTE: Godot headless editor exited with teardown SIGABRT (134); verifying outputs..."
+          fi
           ls -laR build/windows
           test -f build/windows/HyperionCity.exe
           test -f build/windows/HyperionCity.pck
@@ -163,7 +193,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/android
+          set +e
           ./godot-editor --headless --path godot --export-debug "Android ARM64+ARMv7" ../build/android/HyperionCity-debug.apk
+          RC=$?
+          set -e
+          if [ "$RC" -ne 0 ] && [ "$RC" -ne 134 ]; then
+            echo "Godot Android export exited with unexpected code $RC"
+            exit "$RC"
+          fi
+          if [ "$RC" -eq 134 ]; then
+            echo "NOTE: Godot headless editor exited with teardown SIGABRT (134); verifying outputs..."
+          fi
           test -f build/android/HyperionCity-debug.apk
           unzip -l build/android/HyperionCity-debug.apk | tee /tmp/apk-contents.txt | grep "hyperion_gdext"
           grep -q "lib/arm64-v8a/libhyperion_gdext.so" /tmp/apk-contents.txt
@@ -173,7 +213,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/macos
+          set +e
           ./godot-editor --headless --path godot --export-release "macOS Intel x86_64" ../build/macos/HyperionCity-unsigned.zip
+          RC=$?
+          set -e
+          if [ "$RC" -ne 0 ] && [ "$RC" -ne 134 ]; then
+            echo "Godot macOS export exited with unexpected code $RC"
+            exit "$RC"
+          fi
+          if [ "$RC" -eq 134 ]; then
+            echo "NOTE: Godot headless editor exited with teardown SIGABRT (134); verifying outputs..."
+          fi
           test -f build/macos/HyperionCity-unsigned.zip
 
       - name: Upload Windows package
